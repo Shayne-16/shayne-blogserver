@@ -1,0 +1,39 @@
+---
+import type { Post } from '@/lib/posts';
+import { excerpt, formatDate, postHref, readingStats, tagHref, toISO } from '@/lib/posts';
+
+interface Props {
+  post: Post;
+  index: number;
+  showTags?: boolean;
+}
+
+const { post, index, showTags = true } = Astro.props;
+const stats = readingStats(post.body);
+const href = postHref(post);
+---
+
+<article class="post-item">
+  <span class="post-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+
+  <div class="post-body">
+    <h3 class="post-title">
+      <a class="stretched-link" href={href}>{post.data.title}</a>
+    </h3>
+
+    <p class="post-desc">{excerpt(post)}</p>
+
+    <div class="post-item-foot">
+      {showTags && post.data.tags.slice(0, 3).map((tag) => (
+        <a class="tag" href={tagHref(tag)}>{tag}</a>
+      ))}
+      <span class="post-date-inline">
+        <time datetime={toISO(post.data.pubDate)}>{formatDate(post.data.pubDate)}</time>
+        <span aria-hidden="true"> · </span>
+        {stats.minutes} 分钟
+      </span>
+    </div>
+  </div>
+
+  <time class="post-date" datetime={toISO(post.data.pubDate)}>{formatDate(post.data.pubDate)}</time>
+</article>

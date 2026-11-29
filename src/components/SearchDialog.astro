@@ -1,0 +1,336 @@
+---
+import Icon from '@/components/Icon.astro';
+---
+
+<dialog class="search-dialog" data-search-dialog aria-labelledby="search-title">
+  <h2 id="search-title" class="sr-only">搜索文章</h2>
+
+  <div class="search-form">
+    <Icon name="search" />
+    <input
+      class="search-input"
+      type="search"
+      placeholder="搜点什么？dafish 帮你翻…"
+      autocomplete="off"
+      spellcheck="false"
+      aria-label="搜索文章标题、标签或正文"
+      aria-controls="search-results"
+      data-search-input
+    />
+    <button class="search-esc" type="button" data-search-close aria-label="关闭搜索">ESC</button>
+  </div>
+
+  <div
+    class="search-body"
+    id="search-results"
+    role="listbox"
+    aria-label="搜索结果"
+    data-search-results
+  >
+    <p class="search-meta">输入关键词开始搜索</p>
+  </div>
+
+  <div class="search-foot">
+    <span class="keys">
+      <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+      <span><kbd>↵</kbd> 打开</span>
+      <span><kbd>esc</kbd> 关闭</span>
+    </span>
+    <span>本地索引 · 无需联网</span>
+  </div>
+
+  <div hidden data-search-mascot>
+    <img src="/dafish.webp" alt="" width="610" height="610" loading="eager" />
+  </div>
+</dialog>
+
+<script>
+  interface SearchItem {
+    title: string;
+    description: string;
+    url: string;
+    date: string;
+    tags: string[];
+    text: string;
+  }
+
+  const dialog = document.querySelector<HTMLDialogElement>('[data-search-dialog]');
+  const input = document.querySelector<HTMLInputElement>('[data-search-input]');
+  const resultsEl = document.querySelector<HTMLElement>('[data-search-results]');
+  const closeBtn = document.querySelector<HTMLButtonElement>('[data-search-close]');
+  const mascotHtml = document.querySelector<HTMLElement>('[data-search-mascot]')?.innerHTML ?? '';
+
+  if (dialog && input && resultsEl) {
+    let indexPromise: Promise<SearchItem[]> | null = null;
+    let items: SearchItem[] = [];
+    let rendered: SearchItem[] = [];
+    let activeIndex = -1;
+    let tags: string[] = [];
+
+    const escapeHtml = (value: string) =>
+      value.replace(/[&<>"']/g, (char) => {
+        const map: Record<string, string> = {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;',
+        };
+        return map[char] ?? char;
+      });
+
+    const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    function highlight(text: string, terms: string[]): string {
+      const safe = escapeHtml(text);
+      if (!terms.length) return safe;
+      const pattern = terms
+        .map(escapeRegExp)
+        .sort((a, b) => b.length - a.length)
+        .join('|');
+      if (!pattern) return safe;
+      return safe.replace(new RegExp(`(${pattern})`, 'gi'), '<mark>$1</mark>');
+    }
+
+    function formatDate(iso: string): string {
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return '';
+      return `${date.getUTCFullYear()}.${String(date.getUTCMonth() + 1).padStart(2, '0')}.${String(
+        date.getUTCDate(),
+      ).padStart(2, '0')}`;
+    }
+
+    function loadIndex(): Promise<SearchItem[]> {
+      if (!indexPromise) {
+        indexPromise = fetch('/search-index.json')
+          .then((response) => (response.ok ? response.json() : []))
+          .then((data: SearchItem[]) => {
+            items = data;
+            const counts = new Map<string, number>();
+            for (const item of data) {
+              for (const tag of item.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+            }
+            tags = [...counts.entries()]
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 6)
+              .map(([tag]) => tag);
+            return data;
+          })
+          .catch(() => []);
+      }
+      return indexPromise;
+    }
+
+    function snippet(item: SearchItem, terms: string[]): string {
+      const base = item.description || item.text;
+      const lower = base.toLowerCase();
+      let position = -1;
+      for (const term of terms) {
+        const found = lower.indexOf(term);
+        if (found !== -1 && (position === -1 || found < position)) position = found;
+      }
+      if (position === -1) {
+        return base.length > 110 ? `${base.slice(0, 110)}…` : base;
+      }
+      const start = Math.max(0, position - 40);
+      const end = Math.min(base.length, position + 110);
+      return `${start > 0 ? '…' : ''}${base.slice(start, end)}${end < base.length ? '…' : ''}`;
+    }
+
+    function renderEmptyState() {
+      activeIndex = -1;
+      rendered = [];
+      resultsEl!.innerHTML = `
+        <div class="search-empty">
+          <div class="search-empty-art">${mascotHtml}</div>
+          <p>共 ${items.length} 篇文章 · dafish 随时待命。</p>
+          <div class="search-suggest">
+            ${tags.map((tag) => `<button type="button" data-suggest="${escapeHtml(tag)}"># ${escapeHtml(tag)}</button>`).join('')}
+          </div>
+        </div>
+      `;
+      resultsEl!.querySelectorAll<HTMLButtonElement>('[data-suggest]').forEach((button) => {
+        button.addEventListener('click', () => {
+          input!.value = button.dataset.suggest ?? '';
+          input!.focus();
+          search();
+        });
+      });
+    }
+
+    function setActive(index: number) {
+      activeIndex = index;
+      const options = resultsEl!.querySelectorAll<HTMLElement>('[data-result-index]');
+      options.forEach((option, i) => {
+        const selected = i === index;
+        option.setAttribute('aria-selected', String(selected));
+        if (selected) option.scrollIntoView({ block: 'nearest' });
+      });
+    }
+
+    function search() {
+      const query = input!.value.trim().toLowerCase();
+      const terms = query.split(/\s+/).filter(Boolean);
+
+      if (!terms.length) {
+        renderEmptyState();
+        return;
+      }
+
+      const scored = items
+        .map((item) => {
+          const title = item.title.toLowerCase();
+          const tagsText = item.tags.join(' ').toLowerCase();
+          const description = item.description.toLowerCase();
+          const text = item.text.toLowerCase();
+          const haystack = `${title} ${tagsText} ${description} ${text}`;
+          if (!terms.every((term) => haystack.includes(term))) return null;
+
+          let score = 0;
+          for (const term of terms) {
+            if (title.includes(term)) score += 14;
+            if (tagsText.includes(term)) score += 7;
+            if (description.includes(term)) score += 4;
+            if (text.includes(term)) score += 1;
+          }
+          return { item, score };
+        })
+        .filter((entry): entry is { item: SearchItem; score: number } => entry !== null)
+        .sort(
+          (a, b) =>
+            b.score - a.score ||
+            new Date(b.item.date).getTime() - new Date(a.item.date).getTime(),
+        )
+        .slice(0, 10)
+        .map(({ item }) => item);
+
+      rendered = scored;
+      activeIndex = -1;
+
+      if (!scored.length) {
+        resultsEl!.innerHTML = `
+          <div class="search-empty">
+            <div class="search-empty-art">${mascotHtml}</div>
+            <p>没有找到与 <strong>${escapeHtml(input!.value.trim())}</strong> 相关的文章。<br />
+            dafish 也翻了个空，换几个词试试？或者去 <a href="/tags/" style="color:var(--accent)">全部主题</a> 逛逛。</p>
+          </div>
+        `;
+        return;
+      }
+
+      resultsEl!.innerHTML = `
+        <p class="search-meta">找到 ${scored.length} 篇 · 按相关度排序</p>
+        ${scored
+          .map(
+            (item, index) => `
+          <a class="search-result" href="${escapeHtml(item.url)}" role="option" aria-selected="false" data-result-index="${index}">
+            <span class="search-result-title">
+              <span>${highlight(item.title, terms)}</span>
+              <span class="date">${formatDate(item.date)}</span>
+            </span>
+            <span class="search-result-desc">${highlight(snippet(item, terms), terms)}</span>
+          </a>`,
+          )
+          .join('')}
+      `;
+
+      resultsEl!.querySelectorAll<HTMLAnchorElement>('[data-result-index]').forEach((link) => {
+        link.addEventListener('mouseenter', () => setActive(Number(link.dataset.resultIndex)));
+      });
+    }
+
+    function reset() {
+      input!.value = '';
+      renderEmptyState();
+    }
+
+    async function openSearch() {
+      if (!dialog!.open) dialog!.showModal();
+      document.documentElement.style.overflow = 'hidden';
+      input!.focus();
+      input!.select();
+
+      if (!items.length) {
+        resultsEl!.innerHTML = '<p class="search-meta">dafish 正在翻…</p>';
+        await loadIndex();
+        reset();
+      } else {
+        search();
+      }
+    }
+
+    function closeSearch() {
+      if (dialog!.open) dialog!.close();
+    }
+
+    document.querySelectorAll<HTMLElement>('[data-search-open]').forEach((trigger) => {
+      trigger.addEventListener('click', () => void openSearch());
+    });
+
+    closeBtn?.addEventListener('click', closeSearch);
+
+    // 原生 <dialog> 在输入框聚焦时，Esc 可能只清空搜索框，因此显式关闭
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeSearch();
+      }
+    });
+
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      closeSearch();
+    });
+
+    dialog.addEventListener('close', () => {
+      document.documentElement.style.overflow = '';
+    });
+
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) closeSearch();
+    });
+
+    input.addEventListener('input', search);
+
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        if (!rendered.length) return;
+        setActive(Math.min(activeIndex + 1, rendered.length - 1));
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (!rendered.length) return;
+        setActive(Math.max(activeIndex - 1, 0));
+      } else if (event.key === 'Enter') {
+        const target = rendered[activeIndex] ?? rendered[0];
+        if (target) {
+          event.preventDefault();
+          window.location.href = target.url;
+        }
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.isContentEditable === true;
+
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        void openSearch();
+      } else if (event.key === '/' && !typing && !dialog.open) {
+        event.preventDefault();
+        void openSearch();
+      }
+    });
+
+    /* 页面初始载入时预热索引，首次打开搜索更快 */
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(() => void loadIndex(), { timeout: 4000 });
+    } else {
+      window.setTimeout(() => void loadIndex(), 2500);
+    }
+  }
+</script>

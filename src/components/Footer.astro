@@ -1,0 +1,61 @@
+---
+import { SITE } from '@/config';
+import Icon from '@/components/Icon.astro';
+
+const year = new Date().getFullYear();
+const range = SITE.since === year ? `${year}` : `${SITE.since}–${year}`;
+
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <span class="brand-seal" aria-hidden="true">时</span>
+        <span class="brand-name">{SITE.title}</span>
+        <p class="footer-tagline">{SITE.description}</p>
+        <p class="footer-quote">「{SITE.footerNote}」</p>
+        <p class="footer-dafish">
+          <img src="/dafish.webp" alt="" width="610" height="610" loading="lazy" />
+          <span>dafish 在机房打盹。</span>
+        </p>
+      </div>
+
+      <div>
+        <p class="footer-col-title">Navigate / 导航</p>
+        <nav class="footer-links" aria-label="页脚导航">
+          {SITE.nav.map((item) => <a href={item.href}>{item.label}</a>)}
+        </nav>
+      </div>
+
+      <div>
+        <p class="footer-col-title">Elsewhere / 找到我</p>
+        <div class="footer-links">
+          {
+            SITE.socials.map((social) => (
+              <a
+                href={social.href}
+                rel={social.href.startsWith('http') ? 'me noopener' : undefined}
+                target={social.href.startsWith('http') ? '_blank' : undefined}
+              >
+                {social.label}
+              </a>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span class="mono">© {range} {SITE.author.name} · {SITE.title}</span>
+      <span class="mono">
+        内容遵循 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">{SITE.license}</a>
+      </span>
+      <span class="mono">
+        Built with <a href="https://astro.build" rel="noopener" target="_blank">Astro</a>
+        <span aria-hidden="true"> · </span>
+        <a href="/rss.xml" aria-label="RSS 订阅"><Icon name="rss" size={12} /></a>
+      </span>
+    </div>
+  </div>
+</footer>

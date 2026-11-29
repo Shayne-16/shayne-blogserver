@@ -1,0 +1,635 @@
+---
+/**
+ * dafish（小深）· 浮游挂件
+ * 交互参考 dsh-whale-widget：拖拽、左右贴边、贴左镜像、点击冒泡、按压 Q 弹、收起/展开。
+ * 音效复用 dsh-whale-widget 的 D1/D2（MIT），默认开启，可静音。
+ */
+---
+
+<div class="dafish-widget" data-dafish-widget>
+  <div class="dafish-bubble" data-dafish-bubble hidden role="status" aria-live="polite">
+    <p data-dafish-text></p>
+  </div>
+
+  <button
+    class="dafish-avatar"
+    type="button"
+    data-dafish-avatar
+    aria-label="dafish（小深），点一下聊天，按住可以拖动"
+    aria-expanded="false"
+  >
+    <img src="/dafish.webp" alt="" width="610" height="610" loading="eager" draggable="false" />
+    <span class="dafish-status" aria-hidden="true"></span>
+  </button>
+
+  <button class="dafish-sound" type="button" data-dafish-sound aria-label="关闭音效" aria-pressed="true">
+    <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+      <path d="M18.5 6a9 9 0 0 1 0 12" />
+    </svg>
+    <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+      <path d="m16 9 5 5" />
+      <path d="m21 9-5 5" />
+    </svg>
+  </button>
+
+  <button class="dafish-hide" type="button" data-dafish-hide aria-label="把 dafish 收起来">×</button>
+</div>
+
+<style>
+  .dafish-widget {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 45;
+    width: max-content;
+    visibility: hidden;
+    opacity: 0;
+    user-select: none;
+    transform: translateY(8px) scale(0.96);
+    transition:
+      opacity 0.3s var(--ease),
+      transform 0.3s var(--ease);
+  }
+
+  .dafish-widget.is-ready {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+
+  .dafish-avatar {
+    position: relative;
+    display: block;
+    width: 72px;
+    height: 72px;
+    padding: 0;
+    cursor: grab;
+    touch-action: none;
+    transition:
+      transform 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.35),
+      box-shadow 0.24s var(--ease);
+  }
+
+  .dafish-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .dafish-status {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--bg);
+    border-radius: 50%;
+    background: #4d6bfe;
+    box-shadow: 0 0 0 2px color-mix(in srgb, #4d6bfe 22%, transparent);
+  }
+
+  .dafish-widget.is-left .dafish-avatar {
+    transform: scaleX(-1);
+  }
+
+  .dafish-widget.is-pressed .dafish-avatar {
+    transform: scale(0.9);
+  }
+
+  .dafish-widget.is-left.is-pressed .dafish-avatar {
+    transform: scaleX(-1) scale(0.9);
+  }
+
+  .dafish-widget.is-dragging .dafish-avatar {
+    cursor: grabbing;
+    transition: none;
+  }
+
+  .dafish-widget.is-snapping {
+    transition:
+      left 0.34s var(--ease),
+      top 0.34s var(--ease);
+  }
+
+  .dafish-bubble {
+    position: absolute;
+    right: calc(100% + 12px);
+    bottom: 50%;
+    z-index: 2;
+    width: max-content;
+    max-width: 13rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-size: 0.76rem;
+    line-height: 1.65;
+    letter-spacing: 0.01em;
+    transform: translateY(50%);
+    box-shadow: var(--shadow-sm);
+    pointer-events: none;
+  }
+
+  .dafish-bubble p {
+    margin: 0;
+  }
+
+  .dafish-bubble::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: -5px;
+    width: 8px;
+    height: 8px;
+    margin-top: -4px;
+    border-top: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    background: var(--surface);
+    transform: rotate(45deg);
+  }
+
+  .dafish-widget.is-left .dafish-bubble {
+    right: auto;
+    left: calc(100% + 12px);
+  }
+
+  .dafish-widget.is-left .dafish-bubble::after {
+    right: auto;
+    left: -5px;
+    border-top: 0;
+    border-right: 0;
+    border-left: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .dafish-hide,
+  .dafish-sound {
+    position: absolute;
+    top: -5px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 19px;
+    height: 19px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--muted);
+    line-height: 1;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--fast), color var(--fast);
+  }
+
+  .dafish-hide {
+    right: -5px;
+    font-size: 0.72rem;
+  }
+
+  .dafish-sound {
+    left: -5px;
+  }
+
+  .dafish-sound svg {
+    width: 11px;
+    height: 11px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .dafish-sound .sound-off {
+    display: none;
+  }
+
+  .dafish-widget.is-muted .dafish-sound .sound-on {
+    display: none;
+  }
+
+  .dafish-widget.is-muted .dafish-sound .sound-off {
+    display: block;
+  }
+
+  .dafish-widget:hover .dafish-hide,
+  .dafish-widget:hover .dafish-sound,
+  .dafish-hide:focus-visible,
+  .dafish-sound:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .dafish-hide:hover,
+  .dafish-sound:hover {
+    color: var(--accent);
+  }
+
+  .dafish-widget.is-minimized .dafish-avatar {
+    width: 44px;
+    height: 44px;
+    opacity: 0.82;
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  .dafish-widget.is-minimized .dafish-status,
+  .dafish-widget.is-minimized .dafish-hide,
+  .dafish-widget.is-minimized .dafish-sound,
+  .dafish-widget.is-minimized .dafish-bubble {
+    display: none;
+  }
+
+  @media (hover: none) {
+    .dafish-hide,
+    .dafish-sound {
+      opacity: 0.85;
+      pointer-events: auto;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .dafish-avatar {
+      width: 60px;
+      height: 60px;
+    }
+
+    .dafish-bubble {
+      max-width: 12rem;
+      font-size: 0.72rem;
+    }
+
+    .dafish-widget.is-minimized .dafish-avatar {
+      width: 38px;
+      height: 38px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dafish-avatar,
+    .dafish-widget,
+    .dafish-widget.is-snapping {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const widget = document.querySelector<HTMLElement>('[data-dafish-widget]');
+
+  if (widget && new URLSearchParams(window.location.search).has('nowidget')) {
+    widget.remove();
+  } else if (widget) {
+    const avatar = widget.querySelector<HTMLButtonElement>('[data-dafish-avatar]');
+    const bubble = widget.querySelector<HTMLElement>('[data-dafish-bubble]');
+    const text = widget.querySelector<HTMLElement>('[data-dafish-text]');
+    const hideButton = widget.querySelector<HTMLButtonElement>('[data-dafish-hide]');
+    const soundButton = widget.querySelector<HTMLButtonElement>('[data-dafish-sound]');
+
+    if (avatar && bubble && text && hideButton && soundButton) {
+      const POSITION_KEY = 'sg-dafish-position';
+      const MINIMIZED_KEY = 'sg-dafish-minimized';
+      const GREETED_KEY = 'sg-dafish-greeted';
+      const SOUND_KEY = 'sg-dafish-sound';
+      const MARGIN = 16;
+      const MIN_Y = 96;
+
+      const lines = [
+        '今天也要好好写代码哦～',
+        '摸鱼五分钟，快乐一整天。',
+        '记得喝水，也记得提交代码。',
+        '写不出来就先去散个步吧。',
+        'dafish 在机房替你看着服务器。',
+        '再点一下，我就收起来啦～',
+      ];
+
+      /* ---------- 音效 ---------- */
+      const pressSound = new Audio('/audio/dafish-press.mp3');
+      const releaseSound = new Audio('/audio/dafish-release.mp3');
+      pressSound.preload = 'auto';
+      releaseSound.preload = 'auto';
+      pressSound.volume = 0.42;
+      releaseSound.volume = 0.42;
+
+      let soundOn = true;
+      try {
+        soundOn = localStorage.getItem(SOUND_KEY) !== '0';
+      } catch {
+        /* 忽略 */
+      }
+
+      const syncSound = () => {
+        widget.classList.toggle('is-muted', !soundOn);
+        soundButton.setAttribute('aria-pressed', String(soundOn));
+        soundButton.setAttribute('aria-label', soundOn ? '关闭音效' : '开启音效');
+      };
+
+      const playSound = (audio: HTMLAudioElement) => {
+        if (!soundOn) return;
+        try {
+          audio.currentTime = 0;
+          const playing = audio.play();
+          if (playing) void playing.catch(() => {});
+        } catch {
+          /* 浏览器不允许播放时静默 */
+        }
+      };
+
+      syncSound();
+
+      soundButton.addEventListener('click', (event) => {
+        event.stopPropagation();
+        soundOn = !soundOn;
+        try {
+          localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0');
+        } catch {
+          /* 忽略 */
+        }
+        syncSound();
+        if (soundOn) playSound(releaseSound);
+      });
+
+      let bubbleIndex = -1;
+      let hideTimer: number | undefined;
+      let greetTimer: number | undefined;
+      let snapTimer: number | undefined;
+      let dragging = false;
+      let moved = false;
+      let ignoreClick = false;
+      let pointerId: number | null = null;
+      let startX = 0;
+      let startY = 0;
+      let startLeft = 0;
+      let startTop = 0;
+
+      const clamp = (value: number, min: number, max: number) =>
+        Math.min(Math.max(value, min), max);
+
+      const widgetSize = () => widget.offsetWidth || 72;
+
+      const readPosition = (): { x: number; y: number } | null => {
+        try {
+          const raw = localStorage.getItem(POSITION_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw) as { x?: unknown; y?: unknown };
+          if (typeof parsed.x !== 'number' || typeof parsed.y !== 'number') return null;
+          return { x: parsed.x, y: parsed.y };
+        } catch {
+          return null;
+        }
+      };
+
+      const savePosition = () => {
+        try {
+          localStorage.setItem(
+            POSITION_KEY,
+            JSON.stringify({
+              x: Number.parseFloat(widget.style.left) || 0,
+              y: Number.parseFloat(widget.style.top) || 0,
+            }),
+          );
+        } catch {
+          /* 隐私模式下忽略 */
+        }
+      };
+
+      const setPosition = (x: number, y: number, animate = false) => {
+        if (animate) {
+          widget.classList.add('is-snapping');
+          window.clearTimeout(snapTimer);
+          snapTimer = window.setTimeout(() => widget.classList.remove('is-snapping'), 380);
+        }
+        widget.style.left = `${Math.round(x)}px`;
+        widget.style.top = `${Math.round(y)}px`;
+      };
+
+      const updateSide = (x: number, size: number) => {
+        widget.classList.toggle('is-left', x + size / 2 < window.innerWidth / 2);
+      };
+
+      const hideBubble = () => {
+        bubble.hidden = true;
+        bubbleIndex = -1;
+        avatar.setAttribute('aria-expanded', 'false');
+        window.clearTimeout(hideTimer);
+      };
+
+      const showBubble = (message: string, autoHide = 6500) => {
+        text.textContent = message;
+        bubble.hidden = false;
+        avatar.setAttribute('aria-expanded', 'true');
+        window.clearTimeout(hideTimer);
+        if (autoHide > 0) hideTimer = window.setTimeout(hideBubble, autoHide);
+      };
+
+      const nextBubble = () => {
+        if (bubble.hidden) {
+          bubbleIndex = 0;
+          showBubble(lines[0]);
+          return;
+        }
+        bubbleIndex += 1;
+        if (bubbleIndex >= lines.length) {
+          hideBubble();
+          return;
+        }
+        showBubble(lines[bubbleIndex]);
+      };
+
+      const snap = () => {
+        const size = widgetSize();
+        const rect = widget.getBoundingClientRect();
+        const left = rect.left + rect.width / 2 < window.innerWidth / 2;
+        const x = left ? MARGIN : window.innerWidth - size - MARGIN;
+        const y = clamp(rect.top, MIN_Y, Math.max(MIN_Y, window.innerHeight - size - MARGIN));
+        setPosition(x, y, true);
+        updateSide(x, size);
+        savePosition();
+      };
+
+      const setMinimized = (minimized: boolean) => {
+        widget.classList.toggle('is-minimized', minimized);
+        try {
+          localStorage.setItem(MINIMIZED_KEY, minimized ? '1' : '0');
+        } catch {
+          /* 忽略 */
+        }
+        hideBubble();
+        widget.classList.remove('is-pressed');
+
+        window.requestAnimationFrame(() => {
+          const size = widgetSize();
+          const rect = widget.getBoundingClientRect();
+          const left = widget.classList.contains('is-left');
+          const x = left ? MARGIN : window.innerWidth - size - MARGIN;
+          const y = clamp(rect.top, MIN_Y, Math.max(MIN_Y, window.innerHeight - size - MARGIN));
+          setPosition(x, y, true);
+          updateSide(x, size);
+          savePosition();
+        });
+
+        const label = minimized
+          ? '展开 dafish（小深）'
+          : 'dafish（小深），点一下聊天，按住可以拖动';
+        avatar.setAttribute('aria-label', label);
+        hideButton.setAttribute('aria-label', minimized ? '展开 dafish（小深）' : '把 dafish 收起来');
+      };
+
+      /* ---------- 初始化 ---------- */
+      let minimized = false;
+      try {
+        minimized = localStorage.getItem(MINIMIZED_KEY) === '1';
+      } catch {
+        /* 忽略 */
+      }
+      if (minimized) {
+        widget.classList.add('is-minimized');
+        avatar.setAttribute('aria-label', '展开 dafish（小深）');
+        hideButton.setAttribute('aria-label', '展开 dafish（小深）');
+      }
+
+      const initialSize = widgetSize();
+      const saved = readPosition();
+      let x = saved?.x ?? window.innerWidth - initialSize - MARGIN;
+      let y = saved?.y ?? window.innerHeight - initialSize - MARGIN;
+
+      if (minimized) {
+        x = x + initialSize / 2 < window.innerWidth / 2
+          ? MARGIN
+          : window.innerWidth - initialSize - MARGIN;
+      }
+
+      x = clamp(x, MARGIN, Math.max(MARGIN, window.innerWidth - initialSize - MARGIN));
+      y = clamp(y, MIN_Y, Math.max(MIN_Y, window.innerHeight - initialSize - MARGIN));
+      setPosition(x, y);
+      updateSide(x, initialSize);
+      widget.classList.add('is-ready');
+
+      /* ---------- 拖拽 + 贴边 ---------- */
+      avatar.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        window.clearTimeout(greetTimer);
+        window.clearTimeout(hideTimer);
+        playSound(pressSound);
+        dragging = true;
+        moved = false;
+        pointerId = event.pointerId;
+        const rect = widget.getBoundingClientRect();
+        startLeft = rect.left;
+        startTop = rect.top;
+        startX = event.clientX;
+        startY = event.clientY;
+        widget.classList.add('is-pressed');
+        try {
+          avatar.setPointerCapture(event.pointerId);
+        } catch {
+          /* 某些合成事件下不支持，忽略 */
+        }
+      });
+
+      avatar.addEventListener('pointermove', (event) => {
+        if (!dragging || event.pointerId !== pointerId) return;
+        const dx = event.clientX - startX;
+        const dy = event.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) < 5) return;
+        if (!moved) {
+          moved = true;
+          widget.classList.add('is-dragging');
+          hideBubble();
+        }
+        const size = widgetSize();
+        setPosition(
+          clamp(startLeft + dx, MARGIN, Math.max(MARGIN, window.innerWidth - size - MARGIN)),
+          clamp(startTop + dy, MIN_Y, Math.max(MIN_Y, window.innerHeight - size - MARGIN)),
+        );
+      });
+
+      const endDrag = (event: PointerEvent) => {
+        if (!dragging || event.pointerId !== pointerId) return;
+        dragging = false;
+        widget.classList.remove('is-pressed', 'is-dragging');
+        playSound(releaseSound);
+        try {
+          if (avatar.hasPointerCapture(event.pointerId)) avatar.releasePointerCapture(event.pointerId);
+        } catch {
+          /* 忽略 */
+        }
+        pointerId = null;
+        if (moved) {
+          ignoreClick = true;
+          window.setTimeout(() => {
+            ignoreClick = false;
+          }, 350);
+          snap();
+        }
+      };
+
+      avatar.addEventListener('pointerup', endDrag);
+      avatar.addEventListener('pointercancel', endDrag);
+
+      /* ---------- 点击冒泡 ---------- */
+      avatar.addEventListener('click', (event) => {
+        // 键盘触发的 click 没有 pointerdown/up，这里补一次音效
+        if (event.detail === 0) {
+          playSound(pressSound);
+          window.setTimeout(() => playSound(releaseSound), 45);
+        }
+        if (ignoreClick) {
+          ignoreClick = false;
+          return;
+        }
+        if (widget.classList.contains('is-minimized')) {
+          setMinimized(false);
+          return;
+        }
+        nextBubble();
+      });
+
+      hideButton.addEventListener('click', (event) => {
+        event.stopPropagation();
+        setMinimized(true);
+      });
+
+      /* ---------- 视口变化 ---------- */
+      window.addEventListener('resize', () => {
+        if (dragging) return;
+        const size = widgetSize();
+        const rect = widget.getBoundingClientRect();
+        const left = widget.classList.contains('is-left');
+        const x = left ? MARGIN : window.innerWidth - size - MARGIN;
+        const y = clamp(rect.top, MIN_Y, Math.max(MIN_Y, window.innerHeight - size - MARGIN));
+        setPosition(x, y);
+        updateSide(x, size);
+      });
+
+      /* ---------- 首次问候 ---------- */
+      let greeted = false;
+      try {
+        greeted = sessionStorage.getItem(GREETED_KEY) === '1';
+      } catch {
+        /* 忽略 */
+      }
+
+      if (!greeted && !minimized) {
+        greetTimer = window.setTimeout(() => {
+          if (widget.classList.contains('is-minimized')) return;
+          showBubble('嗨，我是 dafish（小深）～ 点我聊天，拖我换位置。', 7000);
+          try {
+            sessionStorage.setItem(GREETED_KEY, '1');
+          } catch {
+            /* 忽略 */
+          }
+        }, 1400);
+      }
+    }
+  }
+</script>

@@ -1,0 +1,26 @@
+---
+import Icon from '@/components/Icon.astro';
+
+interface Props {
+  title: string;
+  en: string;
+  link?: { label: string; href: string };
+}
+
+const { title, en, link } = Astro.props;
+---
+
+<div class="section-head">
+  <h2 class="section-title">
+    {title}
+    <span class="en" aria-hidden="true">{en}</span>
+  </h2>
+  {
+    link && (
+      <a class="section-link" href={link.href}>
+        {link.label}
+        <Icon name="arrow-right" size={13} />
+      </a>
+    )
+  }
+</div>

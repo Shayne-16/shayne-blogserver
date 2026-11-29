@@ -1,0 +1,117 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE } from '@/config';
+
+const facts = [
+  ['身份', '软件工程在读'],
+  ['英文名', SITE.author.englishName],
+  ['坐标', '中国'],
+  ['日常', 'C++ · 前端 · 各种工具'],
+  ['本站', `${SITE.since} 年至今`],
+  ['GitHub', '@Shayne-16'],
+];
+---
+
+<BaseLayout
+  title="关于"
+  description={`关于 ${SITE.title} 与 ${SITE.author.name}：这个博客写什么，以及我是谁。`}
+>
+  <div class="container">
+    <header class="page-header">
+      <p class="eyebrow">About</p>
+      <h1 class="page-title">关于我，和这个博客</h1>
+      <p class="page-intro">
+        软件工程在读，喜欢研究底层技术、前端和各种工具。
+      </p>
+    </header>
+
+    <div class="about-grid">
+      <div class="prose">
+        <p>
+          我是 <strong>{SITE.author.name}</strong>，也可以叫我 {SITE.author.englishName}。
+          软件工程在读，平时喜欢研究底层技术、前端和各种工具，也会写一点题解和折腾记录。
+        </p>
+        <p>
+          这个博客叫「{SITE.title}」，放一些技术文章、工具分享和日常记录。
+          内容不一定深，但会尽量写清楚。
+        </p>
+
+        <h2>为什么写博客</h2>
+        <p>
+          主要想给写过的东西留个地址，方便以后自己翻，也方便把一些踩过的坑分享出来。
+          如果能帮到刚好搜到这里的人，那就更好了。
+        </p>
+
+        <h2>关于这个站</h2>
+        <p>
+          整站构建为纯静态文件，托管在一台 2 核 2G 的阿里云服务器上。
+          没有数据库，也没有 Node 常驻进程，服务器只负责把文件递给浏览器。
+        </p>
+        <ul>
+          <li><strong>框架</strong>：Astro 7 内容集合，构建时生成静态 HTML</li>
+          <li><strong>样式</strong>：手写 CSS，无 UI 框架，明暗双主题</li>
+          <li><strong>搜索</strong>：构建时生成 JSON 索引，浏览器本地检索</li>
+          <li><strong>评论</strong>：Giscus，基于 GitHub Discussions</li>
+          <li><strong>部署</strong>：Nginx + rsync，软链接发布与回滚</li>
+          <li><strong>文章同步</strong>：从 GitHub 博客仓库拉取 Markdown，图片下载后重新编码</li>
+        </ul>
+
+        <h2>看板娘</h2>
+        <p>站里现在有两只，都是透明底，没有额外背景。</p>
+        <div class="mascot-grid">
+          <div class="mascot-card">
+            <img src="/dafish.webp" alt="dafish（小深），本站看板娘" width="610" height="610" loading="eager" />
+            <div>
+              <p class="mascot-name">dafish <span>小深</span></p>
+              <p>蓝发鲸鱼娘，负责在首页和浮游挂件里提醒你休息。</p>
+            </div>
+          </div>
+          <div class="mascot-card">
+            <img src="/qwen.webp" alt="qwen（小千），本站看板娘" width="410" height="420" loading="eager" />
+            <div>
+              <p class="mascot-name">qwen <span>小千</span></p>
+              <p>蓝发小千，负责在 404 页面围观。</p>
+            </div>
+          </div>
+        </div>
+
+        <h2>关于时寒</h2>
+        <p>
+          平时会看一些底层实现、前端工程和工具链相关的东西，偶尔也做点小工具。
+          这个博客会记录其中比较值得留下来的部分。
+        </p>
+
+        <dl class="about-facts">
+          {
+            facts.map(([label, value]) => (
+              <div class="about-fact">
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))
+          }
+        </dl>
+
+        <h2>联系</h2>
+        <p>
+          想聊技术、工具，或者只是打个招呼，可以在
+          <a href="https://github.com/Shayne-16" rel="noopener" target="_blank">GitHub</a>
+          或 <a href="https://codeberg.org/Shihang" rel="noopener" target="_blank">Codeberg</a> 找到我。
+          也可以通过 <a href="/rss.xml">RSS</a> 订阅更新。
+        </p>
+        <p>
+          本站文字遵循
+          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">
+            {SITE.license}
+          </a>
+          许可，转载请注明出处。
+        </p>
+      </div>
+
+      <figure class="about-photo">
+        <img src={SITE.author.avatar} alt={`${SITE.author.name} 的头像`} width="320" height="320" loading="eager" />
+        <figcaption>{SITE.author.name} · {SITE.titleEn}</figcaption>
+      </figure>
+    </div>
+  </div>
+</BaseLayout>

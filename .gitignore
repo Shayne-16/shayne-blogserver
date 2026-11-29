@@ -1,0 +1,24 @@
+# 依赖与构建产物
+node_modules/
+dist/
+.astro/
+.cache/
+
+# 本地环境与部署配置
+.env
+.env.*
+!.env.example
+!.env.deploy.example
+
+# 编辑器 / 系统
+.DS_Store
+.vscode/
+.idea/
+*.log
+
+# 部署临时目录
+.deploy-tmp/
+.workbench-home/
+.tmpq/
+.tmpcfg/
+.tmpwork/

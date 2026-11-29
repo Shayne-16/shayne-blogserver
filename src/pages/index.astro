@@ -1,0 +1,150 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SectionHead from '@/components/SectionHead.astro';
+import FeaturedPost from '@/components/FeaturedPost.astro';
+import PostRow from '@/components/PostRow.astro';
+import Icon from '@/components/Icon.astro';
+import DafishAvatar from '@/components/DafishAvatar.astro';
+import { SITE } from '@/config';
+import {
+  collectTags,
+  formatDate,
+  getPosts,
+  readingStats,
+  tagHref,
+} from '@/lib/posts';
+
+const posts = await getPosts();
+const tags = collectTags(posts);
+
+const featured = posts.find((post) => post.data.featured) ?? posts[0];
+const others = posts.filter((post) => post.id !== featured?.id);
+const latest = others.slice(0, 6);
+const topTags = tags.slice(0, 8);
+
+const totalWords = posts.reduce((sum, post) => sum + readingStats(post.body).words, 0);
+const latestUpdate = posts[0]?.data.updatedDate ?? posts[0]?.data.pubDate;
+
+const wordLabel =
+  totalWords >= 10000
+    ? `${(totalWords / 10000).toFixed(1)} 万`
+    : totalWords.toLocaleString('zh-CN');
+---
+
+<BaseLayout>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="container hero-grid">
+      <div>
+        <p class="eyebrow hero-enter">{SITE.titleEn} · Since {SITE.since}</p>
+
+        <h1 class="hero-title hero-enter hero-enter--2" id="hero-title">
+          写点代码，<br />也写点<span class="mark">字</span>。
+        </h1>
+
+        <p class="hero-lead hero-enter hero-enter--2">
+          我是 {SITE.author.name}，也可以叫我 {SITE.author.englishName}。软件工程在读，
+          这里放一些技术文章、工具分享和日常记录。
+        </p>
+
+        <div class="hero-stats hero-enter hero-enter--3">
+          <span class="stat"><strong>{posts.length}</strong> 篇文章</span>
+          <span class="dot" aria-hidden="true"></span>
+          <span class="stat"><strong>{tags.length}</strong> 个主题</span>
+          <span class="dot" aria-hidden="true"></span>
+          <span class="stat"><strong>{wordLabel}</strong> 字</span>
+          <span class="dot" aria-hidden="true"></span>
+          <span class="stat stat--online"><span class="online-dot" aria-hidden="true"></span>dafish 在线</span>
+          {
+            latestUpdate && (
+              <>
+                <span class="dot" aria-hidden="true"></span>
+                <span class="stat">更新于 {formatDate(latestUpdate)}</span>
+              </>
+            )
+          }
+        </div>
+      </div>
+
+      <div class="hero-side hero-enter hero-enter--3">
+        <DafishAvatar size="clamp(120px, 12vw, 168px)" bubble="写累了就休息一下～" />
+      </div>
+    </div>
+  </section>
+
+  {
+    featured && (
+      <section class="section" aria-label="精选文章">
+        <div class="container">
+          <SectionHead title="先看这篇" en="FEATURED" />
+          <FeaturedPost post={featured} />
+        </div>
+      </section>
+    )
+  }
+
+  <section class="section" aria-labelledby="latest-title">
+    <div class="container">
+      <div class="section-head">
+        <h2 class="section-title" id="latest-title">
+          最近更新
+          <span class="en" aria-hidden="true">LATEST</span>
+        </h2>
+        <a class="section-link" href="/archive/">
+          全部文章
+          <Icon name="arrow-right" size={13} />
+        </a>
+      </div>
+
+      {
+        latest.length > 0 ? (
+          <div class="post-list">
+            {latest.map((post, index) => (
+              <PostRow post={post} index={index} />
+            ))}
+          </div>
+        ) : (
+          <p class="empty">还没有更多文章，小深在催站长更新了。</p>
+        )
+      }
+    </div>
+  </section>
+
+  {
+    topTags.length > 0 && (
+      <section class="section" aria-labelledby="topics-title">
+        <div class="container">
+          <div class="section-head">
+            <h2 class="section-title" id="topics-title">
+              随便翻翻
+              <span class="en" aria-hidden="true">TOPICS</span>
+            </h2>
+            <a class="section-link" href="/tags/">
+              全部主题
+              <Icon name="arrow-right" size={13} />
+            </a>
+          </div>
+
+          <div class="topic-grid">
+            {topTags.map((tag) => (
+              <a class="topic" href={tagHref(tag.name)}>
+                <span class="topic-name">{tag.name}</span>
+                <span class="topic-count">{String(tag.count).padStart(2, '0')}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <div class="container">
+    <aside class="about-strip" aria-label="关于作者">
+      <img class="about-strip-avatar" src={SITE.author.avatar} alt={`${SITE.author.name} 的头像`} width="68" height="68" loading="lazy" />
+      <div>
+        <p class="about-strip-title">关于我</p>
+        <p class="about-strip-text">{SITE.author.bio}</p>
+      </div>
+      <a class="about-strip-link" href="/about/">了解更多 →</a>
+    </aside>
+  </div>
+</BaseLayout>

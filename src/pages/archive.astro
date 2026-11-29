@@ -1,0 +1,53 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatDate, getPosts, groupByYear, postHref, toISO } from '@/lib/posts';
+
+const posts = await getPosts();
+const years = groupByYear(posts);
+---
+
+<BaseLayout title="归档" description={`全部 ${posts.length} 篇文章，按年份归档。`}>
+  <div class="container">
+    <header class="page-header">
+      <p class="eyebrow">Archive · {String(posts.length).padStart(2, '0')} Articles</p>
+      <h1 class="page-title">文章归档</h1>
+      <p class="page-intro">所有写过的字都在这里。按年份排列，越往上越新。</p>
+    </header>
+
+    {
+      years.length > 0 ? (
+        years.map(({ year, posts: yearPosts }) => (
+          <section class="archive-year" aria-labelledby={`year-${year}`}>
+            <div class="archive-year-label">
+              <h2 class="archive-year-num" id={`year-${year}`}>{year}</h2>
+              <p class="archive-year-count">{String(yearPosts.length).padStart(2, '0')} POSTS</p>
+            </div>
+
+            <div class="archive-list">
+              {yearPosts.map((post) => (
+                <a class="archive-item" href={postHref(post)}>
+                  <time class="archive-date" datetime={toISO(post.data.pubDate)}>
+                    {String(post.data.pubDate.getUTCMonth() + 1).padStart(2, '0')}.
+                    {String(post.data.pubDate.getUTCDate()).padStart(2, '0')}
+                  </time>
+                  <span class="archive-title">{post.data.title}</span>
+                  <span class="archive-tags">
+                    {post.data.tags.slice(0, 3).map((tag) => (
+                      <span class="tag tag--plain">{tag}</span>
+                    ))}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </section>
+        ))
+      ) : (
+        <p class="empty">还没有文章。</p>
+      )
+    }
+
+    <p style="margin-top: 2.5rem; font-size: 0.78rem; color: var(--faint);">
+      最近更新：{posts[0] ? formatDate(posts[0].data.updatedDate ?? posts[0].data.pubDate) : '—'}
+    </p>
+  </div>
+</BaseLayout>

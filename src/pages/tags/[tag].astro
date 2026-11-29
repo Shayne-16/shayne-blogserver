@@ -1,0 +1,34 @@
+---
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PostRow from '@/components/PostRow.astro';
+import { collectTags, getPosts } from '@/lib/posts';
+
+export const getStaticPaths: GetStaticPaths = async () => {
+  const posts = await getPosts();
+  const tags = collectTags(posts);
+  return tags.map((tag) => ({
+    params: { tag: tag.name },
+    props: { tag: tag.name, posts: tag.posts },
+  }));
+};
+
+const { tag, posts } = Astro.props;
+---
+
+<BaseLayout title={`# ${tag}`} description={`标签「${tag}」下的全部文章，共 ${posts.length} 篇。`}>
+  <div class="container">
+    <header class="page-header">
+      <p class="eyebrow">Topic · {String(posts.length).padStart(2, '0')} Articles</p>
+      <h1 class="page-title"><span class="accent" aria-hidden="true">#</span> {tag}</h1>
+      <p class="page-intro">
+        关于「{tag}」的全部文章，按时间倒序排列。
+        <a href="/tags/" style="color: var(--accent);">查看全部主题 →</a>
+      </p>
+    </header>
+
+    <div class="post-list">
+      {posts.map((post, index) => <PostRow post={post} index={index} />)}
+    </div>
+  </div>
+</BaseLayout>

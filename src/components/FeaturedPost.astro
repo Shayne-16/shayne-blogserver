@@ -1,0 +1,86 @@
+---
+import { Image } from 'astro:assets';
+import type { Post } from '@/lib/posts';
+import { excerpt, formatDate, postHref, readingStats, tagHref } from '@/lib/posts';
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const stats = readingStats(post.body);
+const href = postHref(post);
+const cover = post.data.cover;
+---
+
+<article class="featured">
+  <div class="featured-media">
+    {
+      cover ? (
+        <Image
+          src={cover}
+          alt={post.data.coverAlt ?? `《${post.data.title}》配图`}
+          widths={[640, 960, 1280]}
+          sizes="(max-width: 900px) 100vw, 640px"
+          format="webp"
+          loading="eager"
+          fetchpriority="high"
+        />
+      ) : (
+        <div class="featured-placeholder" aria-hidden="true">
+          <span>时</span>
+        </div>
+      )
+    }
+    <span class="featured-badge">精选 / FEATURED</span>
+  </div>
+
+  <div class="featured-body">
+    <div class="featured-kicker">
+      <span>{post.data.series ?? '随笔'}</span>
+      <span aria-hidden="true">·</span>
+      <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+    </div>
+
+    <h3 class="featured-title">
+      <a class="stretched-link" href={href}>{post.data.title}</a>
+    </h3>
+
+    <p class="featured-desc">{excerpt(post, 150)}</p>
+
+    <div class="featured-meta">
+      <span>{stats.minutes} 分钟阅读</span>
+      <span aria-hidden="true">·</span>
+      <span>约 {stats.words.toLocaleString('zh-CN')} 字</span>
+      <span aria-hidden="true">·</span>
+      <span>{(post.data.tags ?? []).slice(0, 2).join(' / ')}</span>
+    </div>
+
+    <div class="post-item-foot">
+      {post.data.tags.slice(0, 3).map((tag) => (
+        <a class="tag" href={tagHref(tag)}>{tag}</a>
+      ))}
+    </div>
+  </div>
+</article>
+
+<style>
+  .featured-placeholder {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    min-height: 20rem;
+    background:
+      radial-gradient(80% 90% at 70% 25%, var(--accent-soft), transparent 70%),
+      repeating-linear-gradient(
+        -45deg,
+        transparent 0 24px,
+        color-mix(in srgb, var(--line) 55%, transparent) 24px 25px
+      );
+    font-family: var(--font-serif);
+    font-size: 6rem;
+    color: var(--accent);
+    opacity: 0.8;
+  }
+</style>

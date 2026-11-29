@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="10" fill="#0a1725"/>
+  <rect x="8" y="8" width="48" height="48" rx="3" fill="none" stroke="#78aeff" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="32" y="45" font-family="Noto Serif CJK SC, serif" font-size="34" font-weight="600" fill="#e8f1fb" text-anchor="middle">时</text>
+</svg>

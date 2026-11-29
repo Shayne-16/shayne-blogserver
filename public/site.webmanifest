@@ -1,0 +1,21 @@
+{
+  "name": "时寒blog",
+  "short_name": "时寒",
+  "description": "时寒（Shayne）的个人博客：技术文章、工具分享与一些记录。",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050e18",
+  "theme_color": "#050e18",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

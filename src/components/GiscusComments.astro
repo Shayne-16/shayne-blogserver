@@ -1,0 +1,124 @@
+---
+import GiscusComments from '@/components/GiscusComments.astro';
+import { SITE } from '@/config';
+
+const { repo, repoId, category, categoryId } = SITE.giscus;
+const configured = Boolean(repo && repoId && category && categoryId);
+const isDev = import.meta.env.DEV;
+---
+
+{
+  configured ? (
+    <section class="comments" id="comments">
+      <div class="comments-head">
+        <h2 class="comments-title">
+          评论 <span class="en">DISCUSSION</span>
+        </h2>
+        <a
+          class="section-link"
+          href={`https://github.com/${repo}/discussions`}
+          target="_blank"
+          rel="noopener"
+        >
+          在 GitHub 参与讨论 ↗
+        </a>
+      </div>
+      <div
+        class="giscus"
+        data-giscus
+        data-repo={repo}
+        data-repo-id={repoId}
+        data-category={category}
+        data-category-id={categoryId}
+        data-mapping={SITE.giscus.mapping}
+        data-strict={SITE.giscus.strict}
+        data-reactions-enabled={SITE.giscus.reactionsEnabled}
+        data-emit-metadata={SITE.giscus.emitMetadata}
+        data-input-position={SITE.giscus.inputPosition}
+        data-lang={SITE.giscus.lang}
+      />
+      <noscript>
+        <p class="comments-hint">评论需要启用 JavaScript，或直接前往 GitHub Discussions 参与讨论。</p>
+      </noscript>
+    </section>
+  ) : isDev ? (
+    <section class="comments" id="comments">
+      <div class="comments-head">
+        <h2 class="comments-title">
+          评论 <span class="en">DISCUSSION</span>
+        </h2>
+      </div>
+      <div class="comments-hint">
+        <p>
+          评论区尚未配置。基于 <a href="https://giscus.app/zh-CN" target="_blank" rel="noopener">Giscus</a>
+          的评论使用 GitHub Discussions 存储，不需要服务器或数据库。
+        </p>
+        <p style="margin-top: 0.6rem">
+          在 <a href="https://giscus.app/zh-CN" target="_blank" rel="noopener">giscus.app</a>
+          生成配置后，把 <code>repo</code>、<code>repoId</code>、<code>category</code>、<code>categoryId</code>
+          填入 <code>src/config.ts</code> 的 <code>giscus</code> 字段即可。
+        </p>
+      </div>
+    </section>
+  ) : null
+}
+
+<script>
+  const host = document.querySelector<HTMLElement>('[data-giscus]');
+
+  if (host) {
+    const themeOf = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+    let loaded = false;
+    let observer: IntersectionObserver | null = null;
+
+    function mount() {
+      if (loaded || !host) return;
+      loaded = true;
+      observer?.disconnect();
+
+      const iframeContainer = document.createElement('div');
+      iframeContainer.className = 'giscus-container';
+      host.appendChild(iframeContainer);
+
+      const script = document.createElement('script');
+      script.src = 'https://giscus.app/client.js';
+      script.async = true;
+      script.crossOrigin = 'anonymous';
+      script.setAttribute('data-repo', host.dataset.repo ?? '');
+      script.setAttribute('data-repo-id', host.dataset.repoId ?? '');
+      script.setAttribute('data-category', host.dataset.category ?? '');
+      script.setAttribute('data-category-id', host.dataset.categoryId ?? '');
+      script.setAttribute('data-mapping', host.dataset.mapping ?? 'pathname');
+      script.setAttribute('data-strict', host.dataset.strict ?? '0');
+      script.setAttribute('data-reactions-enabled', host.dataset.reactionsEnabled ?? '1');
+      script.setAttribute('data-emit-metadata', host.dataset.emitMetadata ?? '0');
+      script.setAttribute('data-input-position', host.dataset.inputPosition ?? 'top');
+      script.setAttribute('data-lang', host.dataset.lang ?? 'zh-CN');
+      script.setAttribute('data-loading', 'lazy');
+      script.setAttribute('data-theme', themeOf());
+
+      iframeContainer.appendChild(script);
+    }
+
+    if ('IntersectionObserver' in window) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) mount();
+        },
+        { rootMargin: '600px 0px' },
+      );
+      observer.observe(host);
+    } else {
+      mount();
+    }
+
+    window.addEventListener('themechange', (event) => {
+      const theme = (event as CustomEvent<{ theme: string }>).detail?.theme ?? themeOf();
+      const iframe = document.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
+      iframe?.contentWindow?.postMessage(
+        { giscus: { setConfig: { theme } } },
+        'https://giscus.app',
+      );
+    });
+  }
+</script>

@@ -1,0 +1,448 @@
+---
+import { Image } from 'astro:assets';
+import 'katex/dist/katex.min.css';
+import type { MarkdownHeading } from 'astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Toc from '@/components/Toc.astro';
+import GiscusComments from '@/components/GiscusComments.astro';
+import Icon from '@/components/Icon.astro';
+import { SITE, SITE_URL } from '@/config';
+import type { Post } from '@/lib/posts';
+import {
+  adjacentPosts,
+  formatDate,
+  formatDateLong,
+  getPosts,
+  postHref,
+  readingStats,
+  relatedPosts,
+  seriesOf,
+  tagHref,
+  toISO,
+} from '@/lib/posts';
+
+interface Props {
+  post: Post;
+  headings: MarkdownHeading[];
+}
+
+const { post, headings } = Astro.props;
+const posts = await getPosts();
+
+const stats = readingStats(post.body);
+const { prev, next } = adjacentPosts(post, posts);
+const related = relatedPosts(post, posts);
+const series = seriesOf(post, posts);
+const tocItems = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+
+const cover = post.data.cover;
+const published = post.data.pubDate;
+const updated = post.data.updatedDate;
+const canonical = new URL(postHref(post), SITE_URL).href;
+const ogImage = new URL(`/og/${post.id}.png`, SITE_URL).href;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: post.data.title,
+  description: post.data.description,
+  datePublished: published.toISOString(),
+  dateModified: (updated ?? published).toISOString(),
+  inLanguage: 'zh-CN',
+  keywords: post.data.tags.join(', '),
+  url: canonical,
+  mainEntityOfPage: canonical,
+  image: [ogImage],
+  author: {
+    '@type': 'Person',
+    name: SITE.author.name,
+    url: SITE_URL,
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: SITE.title,
+    url: SITE_URL,
+  },
+};
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  image={ogImage}
+  type="article"
+  publishedTime={published}
+  modifiedTime={updated ?? published}
+>
+  <div class="reading-progress" aria-hidden="true">
+    <span data-reading-progress></span>
+  </div>
+
+  <article>
+    <div class="container">
+      <header class="article-header">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="/">首页</a>
+          <span class="sep">/</span>
+          <a href="/archive/">文章</a>
+          <span class="sep">/</span>
+          <span aria-current="page">{post.data.series ?? '随笔'}</span>
+        </nav>
+
+        <h1 class="article-title">{post.data.title}</h1>
+        <p class="article-desc">{post.data.description}</p>
+
+        <div class="article-meta">
+          <span class="meta-item">
+            <Icon name="calendar" />
+            <time datetime={toISO(published)}>{formatDateLong(published)}</time>
+          </span>
+          <span class="meta-item">
+            <Icon name="clock" />
+            {stats.minutes} 分钟阅读
+          </span>
+          <span class="meta-item">
+            <Icon name="file-text" />
+            约 {stats.words.toLocaleString('zh-CN')} 字
+          </span>
+          {
+            updated && (
+              <span class="meta-item">
+                更新于 {formatDate(updated)}
+              </span>
+            )
+          }
+        </div>
+      </header>
+
+      {
+        cover && (
+          <figure class="article-cover">
+            <Image
+              src={cover}
+              alt={post.data.coverAlt ?? `《${post.data.title}》配图`}
+              widths={[800, 1200, 1600]}
+              sizes="(max-width: 1280px) 100vw, 1200px"
+              format="webp"
+              loading="eager"
+              fetchpriority="high"
+            />
+          </figure>
+        )
+      }
+
+      <div class="article-layout">
+        <div class="article-main">
+          {
+            tocItems.length > 0 && (
+              <details class="mobile-toc">
+                <summary>文章目录 · {tocItems.length} 节</summary>
+                <Toc headings={headings} label="目录" />
+              </details>
+            )
+          }
+
+          <div class="prose" data-article-body>
+            <slot />
+          </div>
+
+          <footer class="article-footer">
+            <div class="article-tags">
+              <span class="label">TAGGED</span>
+              {post.data.tags.map((tag) => <a class="tag" href={tagHref(tag)}>{tag}</a>)}
+            </div>
+
+            <div class="article-share">
+              <span>
+                本文遵循 {SITE.license} 许可，转载请注明出处。
+              </span>
+              <button class="copy-link-btn" type="button" data-copy-link>
+                <Icon name="link" size={13} />
+                复制链接
+              </button>
+            </div>
+
+            <div class="author-card">
+              <img
+                src={SITE.author.avatar}
+                alt={`${SITE.author.name} 的头像`}
+                width="72"
+                height="72"
+                loading="lazy"
+              />
+              <div>
+                <p>
+                  <span class="author-card-name">{SITE.author.name}</span>
+                  <span class="author-card-role">{SITE.author.role}</span>
+                </p>
+                <p class="author-card-bio">{SITE.author.bio}</p>
+                <div class="author-card-links">
+                  <a href="/about/">关于我</a>
+                  <a href="/rss.xml">RSS 订阅</a>
+                  <a href="https://github.com/Shayne-16" rel="noopener" target="_blank">GitHub</a>
+                </div>
+              </div>
+            </div>
+
+            {
+              series.length > 1 && (
+                <div class="series-box">
+                  <p class="series-label">系列 / SERIES</p>
+                  <p class="series-name">{post.data.series}</p>
+                  <div class="series-list">
+                    {series.map((item, index) => (
+                      <a
+                        href={postHref(item)}
+                        class={item.id === post.id ? 'current' : undefined}
+                        aria-current={item.id === post.id ? 'page' : undefined}
+                      >
+                        <span class="num">{String(index + 1).padStart(2, '0')}</span>
+                        <span>{item.data.title}</span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )
+            }
+
+            {
+              related.length > 0 && (
+                <div class="related-box">
+                  <p class="series-label">相关阅读 / RELATED</p>
+                  <div class="related-list">
+                    {related.map((item) => (
+                      <a href={postHref(item)}>
+                        <span>{item.data.title}</span>
+                        <span class="date">{formatDate(item.data.pubDate)}</span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )
+            }
+
+            <nav class="pn-grid" aria-label="上一篇与下一篇">
+              {
+                prev ? (
+                  <a class="pn-card" href={postHref(prev)}>
+                    <span class="pn-label">← 更新的一篇</span>
+                    <span class="pn-title">{prev.data.title}</span>
+                  </a>
+                ) : (
+                  <span />
+                )
+              }
+              {
+                next ? (
+                  <a class="pn-card pn-card--next" href={postHref(next)}>
+                    <span class="pn-label">更早的一篇 →</span>
+                    <span class="pn-title">{next.data.title}</span>
+                  </a>
+                ) : (
+                  <span />
+                )
+              }
+            </nav>
+          </footer>
+
+          <GiscusComments />
+        </div>
+
+        <aside class="article-aside">
+          <Toc headings={headings} label="目录 / CONTENTS" />
+        </aside>
+      </div>
+    </div>
+  </article>
+
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <script>
+    import renderMathInElement from 'katex/contrib/auto-render';
+
+    const mathBody = document.querySelector<HTMLElement>('[data-article-body]');
+    if (mathBody) {
+      renderMathInElement(mathBody, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false },
+          { left: '\\(', right: '\\)', display: false },
+          { left: '\\[', right: '\\]', display: true },
+        ],
+        throwOnError: false,
+        ignoredTags: ['pre', 'code', 'script', 'style', 'textarea'],
+      });
+    }
+  </script>
+
+  <script>
+    /* 阅读进度 */
+    const progressBar = document.querySelector<HTMLElement>('[data-reading-progress]');
+    const articleBody = document.querySelector<HTMLElement>('[data-article-body]');
+
+    if (progressBar && articleBody) {
+      let metrics = { start: 0, distance: 1 };
+      let ticking = false;
+
+      const measure = () => {
+        const rect = articleBody.getBoundingClientRect();
+        const start = rect.top + window.scrollY;
+        const height = articleBody.offsetHeight;
+        metrics = {
+          start,
+          distance: Math.max(1, height - window.innerHeight * 0.7),
+        };
+      };
+
+      const updateProgress = () => {
+        const value = (window.scrollY - metrics.start + 100) / metrics.distance;
+        progressBar.style.transform = `scaleX(${Math.min(1, Math.max(0, value))})`;
+        ticking = false;
+      };
+
+      measure();
+      updateProgress();
+      window.addEventListener('resize', () => {
+        measure();
+        updateProgress();
+      });
+      window.addEventListener(
+        'scroll',
+        () => {
+          if (!ticking) {
+            ticking = true;
+            window.requestAnimationFrame(updateProgress);
+          }
+        },
+        { passive: true },
+      );
+    }
+
+    /* 目录高亮 */
+    const tocLinks = [...document.querySelectorAll<HTMLAnchorElement>('[data-toc] a')];
+    const headingTargets = tocLinks
+      .map((link) => {
+        const raw = link.getAttribute('href')?.slice(1) ?? '';
+        let id = raw;
+        try {
+          id = decodeURIComponent(raw);
+        } catch {
+          /* 保留原值 */
+        }
+        return { link, element: document.getElementById(id) };
+      })
+      .filter((entry): entry is { link: HTMLAnchorElement; element: HTMLElement } =>
+        Boolean(entry.element),
+      );
+
+    if (headingTargets.length) {
+      let tocTick = false;
+
+      const updateToc = () => {
+        let active = -1;
+        headingTargets.forEach((entry, index) => {
+          if (entry.element.getBoundingClientRect().top <= 160) active = index;
+        });
+
+        tocLinks.forEach((link) => link.classList.remove('is-active'));
+        if (active >= 0) {
+          const id = headingTargets[active].link.getAttribute('href');
+          tocLinks
+            .filter((link) => link.getAttribute('href') === id)
+            .forEach((link) => link.classList.add('is-active'));
+        }
+        tocTick = false;
+      };
+
+      window.addEventListener(
+        'scroll',
+        () => {
+          if (!tocTick) {
+            tocTick = true;
+            window.requestAnimationFrame(updateToc);
+          }
+        },
+        { passive: true },
+      );
+      updateToc();
+    }
+
+    /* 移动端目录：点击后收起 */
+    document.querySelectorAll<HTMLAnchorElement>('.mobile-toc a').forEach((link) => {
+      link.addEventListener('click', () => {
+        link.closest('details')?.removeAttribute('open');
+      });
+    });
+
+    /* 标题锚点：方便复制某一节的链接 */
+    document
+      .querySelectorAll<HTMLElement>('.prose :is(h2, h3, h4)[id]')
+      .forEach((heading) => {
+        if (heading.querySelector('.heading-anchor')) return;
+        const anchor = document.createElement('a');
+        anchor.className = 'heading-anchor';
+        anchor.href = `#${heading.id}`;
+        anchor.textContent = '#';
+        anchor.setAttribute('aria-hidden', 'true');
+        anchor.tabIndex = -1;
+        heading.appendChild(anchor);
+      });
+
+    /* 代码复制：用一层容器固定按钮位置，代码本身可以横向滚动 */
+    document.querySelectorAll<HTMLPreElement>('.prose pre').forEach((pre) => {
+      if (pre.parentElement?.classList.contains('code-frame')) return;
+
+      const frame = document.createElement('div');
+      frame.className = 'code-frame';
+      pre.parentNode?.insertBefore(frame, pre);
+      frame.appendChild(pre);
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'copy-code';
+      button.textContent = '复制';
+      button.setAttribute('aria-label', '复制代码');
+
+      button.addEventListener('click', async () => {
+        const code = pre.querySelector('code')?.innerText ?? pre.innerText;
+        try {
+          await navigator.clipboard.writeText(code);
+        } catch {
+          const area = document.createElement('textarea');
+          area.value = code;
+          area.style.position = 'fixed';
+          area.style.opacity = '0';
+          document.body.appendChild(area);
+          area.select();
+          document.execCommand('copy');
+          area.remove();
+        }
+        button.textContent = '已复制';
+        button.dataset.copied = 'true';
+        window.setTimeout(() => {
+          button.textContent = '复制';
+          delete button.dataset.copied;
+        }, 1600);
+      });
+
+      frame.appendChild(button);
+    });
+
+    /* 复制文章链接 */
+    const copyLink = document.querySelector<HTMLButtonElement>('[data-copy-link]');
+    if (copyLink) {
+      const original = copyLink.innerHTML;
+      copyLink.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          copyLink.textContent = '链接已复制';
+          window.setTimeout(() => {
+            copyLink.innerHTML = original;
+          }, 1800);
+        } catch {
+          window.prompt('复制文章链接：', window.location.href);
+        }
+      });
+    }
+  </script>
+</BaseLayout>

@@ -1,0 +1,37 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { collectTags, getPosts, tagHref } from '@/lib/posts';
+
+const posts = await getPosts();
+const tags = collectTags(posts);
+---
+
+<BaseLayout title="标签" description="按主题浏览全部文章。">
+  <div class="container">
+    <header class="page-header">
+      <p class="eyebrow">Topics</p>
+      <h1 class="page-title">按主题浏览</h1>
+      <p class="page-intro">
+        共 {tags.length} 个主题、{posts.length} 篇文章。主题不是分类，它们只是同一件事的不同入口。
+      </p>
+    </header>
+
+    {
+      tags.length > 0 ? (
+        <div class="tag-cards">
+          {tags.map((tag) => (
+            <a class="tag-card" href={tagHref(tag.name)}>
+              <span class="tag-card-name">
+                <span class="tag-card-label">{tag.name}</span>
+                <span class="tag-card-count">{String(tag.count).padStart(2, '0')} 篇</span>
+              </span>
+              <span class="tag-card-desc">{tag.posts[0]?.data.title}</span>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <p class="empty">还没有任何标签。</p>
+      )
+    }
+  </div>
+</BaseLayout>

@@ -1,0 +1,31 @@
+{
+  "name": "shihan-blog",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "new": "node scripts/new-post.mjs",
+    "assets": "node scripts/generate-assets.mjs",
+    "deploy": "bash scripts/deploy.sh",
+    "deploy:setup": "bash scripts/deploy.sh --setup",
+    "deploy:rollback": "bash scripts/deploy.sh --rollback",
+    "sync": "node scripts/sync-blogs.mjs",
+    "prebuild": "node scripts/sync-blogs.mjs --soft"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^8.1.6",
+    "@astrojs/rss": "^4.0.19",
+    "@astrojs/sitemap": "^3.7.6",
+    "astro": "^7.4.13",
+    "katex": "^0.19.1"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.5"
+  }
+}
