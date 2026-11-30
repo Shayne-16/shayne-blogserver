@@ -16,7 +16,8 @@
     "deploy:setup": "bash scripts/deploy.sh --setup",
     "deploy:rollback": "bash scripts/deploy.sh --rollback",
     "sync": "node scripts/sync-blogs.mjs",
-    "prebuild": "node scripts/sync-blogs.mjs --soft"
+    "prebuild": "node scripts/sync-blogs.mjs --soft",
+    "deploy:ecs": "bash scripts/deploy-ecs.sh"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",

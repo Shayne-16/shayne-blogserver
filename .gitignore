@@ -22,3 +22,5 @@ dist/
 .tmpq/
 .tmpcfg/
 .tmpwork/
+.env.deploy.local
+.env.*.local
