@@ -12,7 +12,7 @@ export const SITE = {
   /** 中文站名，出现在页头、标题与 RSS 中 */
   title: '时寒blog',
   /** 英文小字标识 */
-  titleEn: 'SHIHAN BLOG',
+  titleEn: 'Shayne\'s blog',
   /** 一句话副标题 */
   tagline: '写点代码，也写点字。',
   description:
@@ -29,7 +29,7 @@ export const SITE = {
   /** 默认社交分享图，放在 public/ 下 */
   ogImage: '/og.png',
   /** 页脚版权声明的年份起点 */
-  since: 2024,
+  since: 2026,
   license: 'CC BY-NC-SA 4.0',
 
   nav: [
