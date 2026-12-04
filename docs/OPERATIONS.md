@@ -112,7 +112,16 @@ npm run deploy:ecs
 
 ### 写文章
 
-在 `Shayne-16/blogs`：
+在本地写（推荐）：
+
+```bash
+npm run new -- my-post "文章标题"
+# 编辑 src/content/blog/my-post.md，draft 改为 false
+npm run build
+npm run deploy:ecs
+```
+
+如果仍使用 GitHub：
 
 ```bash
 git add .
@@ -124,14 +133,14 @@ git push
 
 ```bash
 cd /path/to/blog-server
-npm run build      # prebuild 自动同步 blogs
+npm run build
 npm run preview    # 可选
 npm run deploy:ecs
 ```
 
 `npm run deploy:ecs` 会：
 
-1. 构建
+1. 构建（不会自动同步 GitHub；需要时先 `npm run sync`）
 2. 上传 tar
 3. 服务器解压到 `releases/<时间戳>`
 4. 切换 `current`

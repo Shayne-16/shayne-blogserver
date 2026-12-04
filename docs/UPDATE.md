@@ -16,10 +16,10 @@ git push
 
 ```bash
 npm run sync     # 可选：先看同步输出
-npm run build    # prebuild 会自动再跑一次 --soft 同步
+npm run build
 ```
 
-`prebuild` 会拉取 Markdown，并把相对图片下载、校验、转成 WebP 放到 `public/blog-assets/`；不会读取服务器本地文件。
+本地 Markdown 直接构建即可；如果仍使用 GitHub 博客仓库，再手动执行 `npm run sync`。
 
 本地预览：
 

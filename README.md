@@ -8,7 +8,7 @@
 
 ## 特性
 
-- **内容同步**：从 GitHub 的 [blogs 仓库](https://github.com/Shayne-16/blogs) 拉取 Markdown；相对图片会下载、校验并重新编码为 WebP，不读取服务器本地文件。
+- **本地写作**：直接在 `src/content/blog/` 写 Markdown，`npm run new` 新建草稿；GitHub 同步保留为可选命令，不再在 build 时强制覆盖本地文章。
 - **KaTeX**：文章里的 `$...$` / `$$...$$` 在浏览器端渲染，代码块不会被误处理。
 - **深蓝极简**：默认深色，冰蓝浅色可切换；无纸感暖色。
 - **两个看板娘**：dafish（小深）在首页和浮游挂件，qwen（小千）在 404 和关于页；全部透明底，不加卡片背景，不带文字气泡。
@@ -25,14 +25,26 @@
 - 挂件文案在 `src/components/DafishWidget.astro` 的 `lines` 数组；首页气泡在 `src/pages/index.astro` 的 `DafishAvatar` 调用处。
 - 音效来自 [dsh-whale-widget](https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget)（MIT），文件在 `public/audio/`。
 
-## 文章同步
+## 文章写作与同步
 
-在 [Shayne-16/blogs](https://github.com/Shayne-16/blogs) 里写 Markdown，然后在本地执行：
+推荐在本地写：
 
 ```bash
-npm run sync       # 拉取并转换
-npm run build      # prebuild 也会自动执行一次 --soft 同步
+npm run new -- my-post "文章标题"
+# 编辑 src/content/blog/my-post.md，把 draft 改成 false
+npm run build
+npm run deploy:ecs
 ```
+
+详细步骤见 **[docs/WRITING.md](docs/WRITING.md)**。
+
+如果仍想用 GitHub：
+
+```bash
+npm run sync
+```
+
+这只是可选的同步，`npm run build` 不会自动执行，避免覆盖本地文章。
 
 - 脚本：`scripts/sync-blogs.mjs`
 - 已同步文章：`src/content/blog/*.md`，清单位于 `.synced.json`
@@ -122,7 +134,7 @@ SITE_URL=https://your-domain.com npm run build
 
 ## 说明
 
-- 文章内容来自 `Shayne-16/blogs`，不在站点仓库里手写。
+- 文章默认在本地 `src/content/blog/` 写；GitHub 的 `blogs` 仓库只作为可选同步源。
 - 公开页面不展示邮箱；联系方式使用 GitHub / Codeberg。Giscus 仍为空，评论区不会显示。
 - 看板娘素材来源与许可见下方「素材与许可」；公开部署前请自行确认授权。
 - 按钮音效来自 `dsh-whale-widget`（MIT）。
