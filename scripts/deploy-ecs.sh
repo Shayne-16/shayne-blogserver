@@ -26,7 +26,7 @@ LOCAL_TAR="/tmp/blog-dist.tar.gz"
 cleanup() { rm -f "$LOCAL_TAR"; }
 trap cleanup EXIT
 
-echo "==> 构建（prebuild 会同步 blogs 仓库）"
+echo "==> 构建"
 SITE_URL="$SITE_URL" npm run build
 
 echo "==> 打包"

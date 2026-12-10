@@ -128,6 +128,10 @@ SITE_URL=https://your-domain.com npm run build
 
 > 仓库不包含真实服务器地址、实例 ID、登录凭据或部署日志。正式上线建议使用域名 + HTTPS；中国大陆服务器使用域名对外提供网站通常还需要 ICP 备案。
 
+## 新环境
+
+换电脑后的工具、依赖和凭据清单见 **[docs/SETUP.md](docs/SETUP.md)**。
+
 ## 运营
 
 长期维护、域名/备案、发布、回滚、备份和安全清单见 **[docs/OPERATIONS.md](docs/OPERATIONS.md)**。
