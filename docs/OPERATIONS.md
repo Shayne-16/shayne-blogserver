@@ -1,20 +1,20 @@
 # 长期运营手册
 
-> 当前状态快照：2026-12-01。真实服务器 IP、实例 ID、邮箱不写入仓库；部署配置放 `.env.deploy.local`（已 gitignore）。
+> 当前状态快照：2026-12-10。真实服务器 IP、实例 ID、邮箱不写入仓库；部署配置放 `.env.deploy.local`（已 gitignore）。
 
 ## 1. 项目状态
 
 | 模块 | 状态 | 下一步 |
 | --- | --- | --- |
 | 站点代码 | 本地 `main` 干净；`origin/main` 已同步 | 保持每个功能单独 commit |
-| 域名 | `mishayne.cn` 已注册 | 完成 `.cn` 实名；配置 NS |
-| 备案 | 未完成 | 阿里云 ICP 备案，需 ECS 备案服务号 |
-| 线上访问 | 当前公网 IP 可访问，HTTP | 备案后切域名 + HTTPS |
+| 域名 | `mishayne.cn` 已上线，HTTP 301 → HTTPS | 保持自动续费 |
+| 备案 | 已完成 | 保持备案信息与实际内容一致 |
+| 线上访问 | `https://mishayne.cn` 200，Let's Encrypt 证书生效 | 监控证书续期 |
 | 文章同步 | 正常，当前 2 篇 | 在 `Shayne-16/blogs` 写作 |
 | 搜索 / RSS / Sitemap | 正常 | 域名上线后重新构建 |
 | 评论 Giscus | 未配置 | 备案通过后再开 |
-| 部署 | `npm run deploy:ecs` | 创建 `.env.deploy.local` |
-| 隐私 | 当前文件、线上页面已无邮箱/IP/实例 ID；源图 EXIF 已清理 | **见下方 P0** |
+| 部署 | `npm run deploy:ecs` 已可用（`.env.deploy.local` 本地配置） | 保持最近 3–5 个 release |
+| 隐私 | 当前文件、线上页面已无邮箱/IP/实例 ID；源图 EXIF 已清理 | **GitHub 仓库仍为 public，见 P0** |
 
 ## 2. P0：先处理 GitHub 旧仓库
 
